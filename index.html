@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Snake - Nokia 3310 Christmas Edition</title>
+    <style>
+        /* ===== CSS STYLES ===== */
+
+        /* Reset default browser styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Page body - dark background like old phone bezel */
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Main container - simulates the Nokia phone screen with Christmas theme */
+        .phone-screen {
+            background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 50%, #1b5e20 100%);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow:
+                inset 0 0 20px rgba(0, 0, 0, 0.3),
+                0 0 30px rgba(139, 195, 74, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            border: 4px solid #c62828;
+        }
+
+        /* Header with Christmas title */
+        h1 {
+            color: #ffd54f;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #c62828, 0 0 10px #ffd54f;
+        }
+
+        /* Score display with Christmas colors */
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 10px;
+            color: #ffd54f;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 1px 1px 0 #c62828;
+        }
+
+        /* Game canvas - the LCD screen with Christmas theme */
+        canvas {
+            background-color: #1b5e20;
+            border: 3px solid #ffd54f;
+            display: block;
+            box-shadow: 0 0 15px rgba(255, 213, 79, 0.3);
+        }
+
+        /* Instructions below the game */
+        .instructions {
+            margin-top: 15px;
+            color: #a5d6a7;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* Game over overlay */
+        .game-over {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ffd54f;
+            font-size: 40px;
+            font-weight: bold;
+            text-align: center;
+            text-shadow: 3px 3px 0 #c62828, 0 0 20px #ffd54f;
+            z-index: 10;
+        }
+
+        /* Mode selection screen with Christmas theme */
+        .mode-selection {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d1b1b 50%, #1a1a1a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        /* Christmas snowflakes in background */
+        .snowflake {
+            position: absolute;
+            top: -30px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 20px;
+            pointer-events: none;
+            animation: snowfall linear infinite;
+            user-select: none;
+        }
+
+        @keyframes snowfall {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(calc(100vh + 100px)) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .mode-selection h2 {
+            color: #ffd54f;
+            font-size: 32px;
+            margin-bottom: 40px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px #ffd54f, 2px 2px 0 #c62828;
+        }
+
+        .mode-buttons {
+            display: flex;
+            gap: 30px;
+        }
+
+        .mode-btn {
+            background: linear-gradient(135deg, #c62828 0%, #b71c1c 100%);
+            color: #ffd54f;
+            border: 3px solid #ffd54f;
+            padding: 20px 40px;
+            font-size: 18px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-width: 180px;
+            text-shadow: 1px 1px 0 #8b0000;
+            box-shadow: 0 0 15px rgba(255, 213, 79, 0.3);
+        }
+
+        .mode-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(255, 213, 79, 0.5);
+        }
+
+        .mode-btn:active {
+            transform: scale(0.95);
+        }
+
+        .mode-icon {
+            font-size: 40px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .mode-btn-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mode-exception {
+            color: #ffcccb;
+            font-size: 11px;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        /* Touch controls for smartphone mode */
+        .touch-controls {
+            display: none;
+            margin-top: 20px;
+            gap: 10px;
+        }
+
+        .touch-controls.visible {
+            display: grid;
+            grid-template-columns: repeat(3, 85px);
+            grid-template-rows: repeat(2, 85px);
+            gap: 10px;
+        }
+
+        .touch-btn {
+            width: 85px;
+            height: 85px;
+            background: linear-gradient(135deg, #c64a4a 0%, #a63a3a 100%);
+            color: #ffd54f;
+            border: 3px solid #ffd54f;
+            border-radius: 10px;
+            font-size: 30px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(255, 213, 79, 0.3);
+        }
+
+        .touch-btn:active {
+            background: linear-gradient(135deg, #a63a3a 0%, #862a2a 100%);
+        }
+
+        .touch-btn.up {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .touch-btn.left {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        .touch-btn.down {
+            grid-column: 2;
+            grid-row: 2;
+        }
+
+        .touch-btn.right {
+            grid-column: 3;
+            grid-row: 2;
+        }
+
+        /* Hide game container until mode is selected */
+        .game-container {
+            display: none;
+        }
+
+        .game-container.visible {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* ===== MOBILE RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            /* Adjust mode selection for mobile */
+            .mode-selection h2 {
+                font-size: 20px;
+                letter-spacing: 1px;
+                margin-bottom: 20px;
+                padding: 0 10px;
+                text-align: center;
+            }
+
+            .mode-buttons {
+                flex-direction: column;
+                gap: 15px;
+                padding: 0 20px;
+            }
+
+            .mode-btn {
+                padding: 15px 30px;
+                font-size: 16px;
+                min-width: 200px;
+            }
+
+            .mode-icon {
+                font-size: 30px;
+            }
+
+            /* Adjust phone screen for mobile */
+            .phone-screen {
+                padding: 15px;
+                max-width: 95vw;
+            }
+
+            h1 {
+                font-size: 18px;
+            }
+
+            .score-board {
+                font-size: 12px;
+            }
+
+            /* Smaller canvas on mobile */
+            canvas {
+                max-width: 100%;
+                height: auto;
+            }
+
+            /* Touch controls adjustments for mobile */
+            .touch-controls.visible {
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            /* Extra small phones */
+            .mode-selection h2 {
+                font-size: 16px;
+            }
+
+            .mode-btn {
+                padding: 12px 20px;
+                font-size: 14px;
+                min-width: 160px;
+            }
+
+            .mode-icon {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ===== HTML STRUCTURE ===== -->
+
+    <!-- Mode Selection Screen -->
+    <div class="mode-selection" id="modeSelection">
+        <h2>🎄 Select Your Device 🎄</h2>
+        <div class="mode-buttons">
+            <div class="mode-btn-wrapper">
+                <button class="mode-btn" id="btnComputer" data-mode="computer">
+                    <span class="mode-icon">💻</span>
+                    COMPUTER
+                </button>
+            </div>
+            <div class="mode-btn-wrapper">
+                <button class="mode-btn" id="btnSmartphone" data-mode="smartphone">
+                    <span class="mode-icon">📱</span>
+                    SMARTPHONE
+                </button>
+                <span class="mode-exception">iOS not supported</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wall Selection Screen -->
+    <div class="mode-selection" id="wallSelection" style="display: none;">
+        <h2>🎄 Wall Collision 🎄</h2>
+        <div class="mode-buttons">
+            <button class="mode-btn" id="btnWallsOn" data-walls="on">
+                <span class="mode-icon">🧱</span>
+                WALLS ON
+            </button>
+            <button class="mode-btn" id="btnWallsOff" data-walls="off">
+                <span class="mode-icon">🌀</span>
+                WRAP THROUGH
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div class="game-container" id="gameContainer">
+        <div class="phone-screen">
+            <h1>🎄 SNAKE</h1>
+
+            <!-- Score display -->
+            <div class="score-board">
+                <span>SCORE: <span id="score">0</span></span>
+                <span>HIGH: <span id="high-score">0</span></span>
+            </div>
+
+            <!-- Game canvas container -->
+            <div style="position: relative;">
+                <canvas id="gameCanvas" width="300" height="300"></canvas>
+                <div class="game-over" id="gameOver">GAME OVER<br><span style="font-size: 16px;">PRESS SPACE TO RESTART</span></div>
+            </div>
+
+            <!-- Controls info -->
+            <div class="instructions" id="instructions">
+                USE ARROW KEYS TO MOVE
+            </div>
+
+            <!-- Touch Controls (shown only in smartphone mode) -->
+            <div class="touch-controls" id="touchControls">
+                <button class="touch-btn up" id="btnUp">▲</button>
+                <button class="touch-btn left" id="btnLeft">◀</button>
+                <button class="touch-btn down" id="btnDown">▼</button>
+                <button class="touch-btn right" id="btnRight">▶</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ===== SNOWFALL EFFECT ===== */
+
+        // Create animated snowflakes for the mode selection screens
+        function createSnowflakes() {
+            const modeSelection = document.getElementById('modeSelection');
+            const wallSelection = document.getElementById('wallSelection');
+
+            // Create snowflakes for each selection screen
+            [modeSelection, wallSelection].forEach(container => {
+                if (!container) return;
+
+                // Create 50 snowflakes with random properties
+                for (let i = 0; i < 50; i++) {
+                    const snowflake = document.createElement('div');
+                    snowflake.className = 'snowflake';
+                    snowflake.textContent = '❄';
+
+                    // Random properties
+                    const size = Math.random() * 20 + 10; // 10-30px
+                    const left = Math.random() * 100; // 0-100% of screen width
+                    const delay = Math.random() * 15; // 0-15s delay
+                    const duration = Math.random() * 10 + 8; // 8-18s fall time
+                    const opacity = Math.random() * 0.3 + 0.2; // 0.2-0.5 opacity
+
+                    snowflake.style.fontSize = size + 'px';
+                    snowflake.style.left = left + '%';
+                    snowflake.style.animationDelay = delay + 's';
+                    snowflake.style.animationDuration = duration + 's';
+                    snowflake.style.opacity = opacity;
+
+                    container.appendChild(snowflake);
+                }
+            });
+        }
+
+        // Start snowfall when page loads
+        createSnowflakes();
+
+        /* ===== JAVASCRIPT GAME LOGIC ===== */
+
+        // ===== GLOBAL VARIABLES =====
+        // These MUST be declared first before any functions use them
+
+        let gameStarted = false;
+        let selectedDevice = null;  // 'computer' or 'smartphone'
+        let wallsEnabled = true;    // true = walls kill you, false = wrap through
+
+        // Canvas setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('high-score');
+        const gameOverElement = document.getElementById('gameOver');
+
+        // Game constants
+        const GRID_SIZE = 15;          // Size of each grid cell (pixels)
+        const CANVAS_SIZE = 300;       // Canvas size (pixels)
+        const TILE_COUNT = CANVAS_SIZE / GRID_SIZE;  // Number of tiles (20x20)
+        const INITIAL_SPEED = 400;     // Initial speed - slow start (higher = slower)
+        const MIN_SPEED = 50;          // Maximum speed cap (fastest possible)
+
+        // Game state variables
+        let snake = [];                // Snake body (array of coordinate objects)
+        let food = {};                 // Food position (x, y)
+        let direction = { x: 0, y: 0 }; // Current direction
+        let nextDirection = { x: 0, y: 0 }; // Buffer for next direction
+        let score = 0;                 // Current score
+        let highScore = 0;             // High score
+        let gameLoop = null;           // Game interval reference
+        let isGameOver = false;        // Game over state flag
+        let foodEaten = 0;             // Track how many food items eaten
+
+        // ===== ALL GAME FUNCTIONS =====
+
+        // Initialize the game
+        function init() {
+            // Set initial snake position (center of screen)
+            snake = [
+                { x: 10, y: 10 },  // Head
+                { x: 9, y: 10 },   // Body
+                { x: 8, y: 10 }    // Tail
+            ];
+
+            // Set initial direction (moving right)
+            direction = { x: 1, y: 0 };
+            nextDirection = { x: 1, y: 0 };
+
+            // Reset score
+            score = 0;
+            foodEaten = 0;
+            updateScore();
+
+            // Hide game over message
+            gameOverElement.style.display = 'none';
+            isGameOver = false;
+
+            // Place first food
+            placeFood();
+
+            // Start game loop with initial speed
+            if (gameLoop) clearInterval(gameLoop);
+            gameLoop = setInterval(gameUpdate, INITIAL_SPEED);
+        }
+
+        // Calculate current speed based on food eaten
+        function getCurrentSpeed() {
+            let speed = INITIAL_SPEED;
+            let remaining = foodEaten;
+
+            // Tier 1: 400 -> 300 (4 foods at 25ms each)
+            let tier1 = Math.min(remaining, 4);
+            speed -= tier1 * 25;
+            remaining -= tier1;
+
+            // Tier 2: 300 -> 250
+            if (remaining > 0 && speed > 250) {
+                let tier2 = Math.min(remaining, 3);
+                speed -= tier2 * 20;
+                remaining -= tier2;
+            }
+
+            // Tier 3: 250 -> 200
+            if (remaining > 0 && speed > 200) {
+                let tier3 = Math.min(remaining, 4);
+                speed -= tier3 * 15;
+                remaining -= tier3;
+            }
+
+            // Tier 4: 200 -> MIN_SPEED
+            if (remaining > 0) {
+                speed -= remaining * 10;
+            }
+
+            return Math.max(speed, MIN_SPEED);
+        }
+
+        // Restart game loop with new speed
+        function updateGameSpeed() {
+            clearInterval(gameLoop);
+            gameLoop = setInterval(gameUpdate, getCurrentSpeed());
+        }
+
+        // Main game update function - runs at current game speed
+        function gameUpdate() {
+            if (isGameOver) return;
+
+            // Update direction from buffered input
+            direction = { ...nextDirection };
+
+            // Calculate new head position
+            let head = {
+                x: snake[0].x + direction.x,
+                y: snake[0].y + direction.y
+            };
+
+            // Wrap around walls only if walls are disabled
+            if (!wallsEnabled) {
+                if (head.x < 0) head.x = TILE_COUNT - 1;
+                if (head.x >= TILE_COUNT) head.x = 0;
+                if (head.y < 0) head.y = TILE_COUNT - 1;
+                if (head.y >= TILE_COUNT) head.y = 0;
+            }
+
+            // Check for collisions (walls or self based on setting)
+            if (checkCollision(head)) {
+                endGame();
+                return;
+            }
+
+            // Add new head to snake
+            snake.unshift(head);
+
+            // Check if snake ate food
+            if (head.x === food.x && head.y === food.y) {
+                // Snake grows (don't remove tail)
+                score += 10;
+                foodEaten++;
+                updateScore();
+                updateGameSpeed();
+                placeFood();
+            } else {
+                // Remove tail (snake moves without growing)
+                snake.pop();
+            }
+
+            // Render the game
+            draw();
+        }
+
+        // Check if the snake head collides with walls or itself
+        function checkCollision(head) {
+            // Check wall collision if walls are enabled
+            if (wallsEnabled) {
+                if (head.x < 0 || head.x >= TILE_COUNT ||
+                    head.y < 0 || head.y >= TILE_COUNT) {
+                    return true;
+                }
+            }
+
+            // Check self-collision (always check)
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Place food at random position not occupied by snake
+        function placeFood() {
+            let position;
+            let isValidPosition = false;
+
+            while (!isValidPosition) {
+                position = {
+                    x: Math.floor(Math.random() * TILE_COUNT),
+                    y: Math.floor(Math.random() * TILE_COUNT)
+                };
+
+                isValidPosition = !snake.some(segment =>
+                    segment.x === position.x && segment.y === position.y
+                );
+            }
+
+            food = position;
+        }
+
+        // Draw everything to the canvas - Christmas themed
+        function draw() {
+            // Clear canvas with dark green background
+            ctx.fillStyle = '#1b5e20';
+            ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+            // Draw grid with subtle green lines
+            ctx.strokeStyle = '#2e7d32';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i <= TILE_COUNT; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * GRID_SIZE, 0);
+                ctx.lineTo(i * GRID_SIZE, CANVAS_SIZE);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * GRID_SIZE);
+                ctx.lineTo(CANVAS_SIZE, i * GRID_SIZE);
+                ctx.stroke();
+            }
+
+            // Draw snake with Christmas colors (red head, green body with pattern)
+            snake.forEach((segment, index) => {
+                if (index === 0) {
+                    // Head - bright red with glow
+                    ctx.fillStyle = '#ff5252';
+                    ctx.shadowColor = '#ff0000';
+                    ctx.shadowBlur = 5;
+                } else {
+                    // Body - alternating green shades like Christmas garland
+                    ctx.fillStyle = index % 2 === 0 ? '#4caf50' : '#66bb6a';
+                    ctx.shadowBlur = 0;
+                }
+                ctx.fillRect(
+                    segment.x * GRID_SIZE + 1,
+                    segment.y * GRID_SIZE + 1,
+                    GRID_SIZE - 2,
+                    GRID_SIZE - 2
+                );
+                ctx.shadowBlur = 0; // Reset shadow
+            });
+
+            // Draw food as a snowflake
+            ctx.strokeStyle = '#e3f2fd';
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 8;
+            ctx.lineWidth = 2;
+
+            // Draw snowflake shape
+            const centerX = food.x * GRID_SIZE + GRID_SIZE / 2;
+            const centerY = food.y * GRID_SIZE + GRID_SIZE / 2;
+            const size = GRID_SIZE / 2 - 2;
+
+            // Draw 6 branches of the snowflake
+            for (let i = 0; i < 6; i++) {
+                const angle = (i * Math.PI) / 3;
+                const x = centerX + size * Math.cos(angle);
+                const y = centerY + size * Math.sin(angle);
+
+                // Main branch
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+
+                // Small branch on each side
+                const midX = centerX + (size * 0.6) * Math.cos(angle);
+                const midY = centerY + (size * 0.6) * Math.sin(angle);
+                const branchAngle1 = angle + Math.PI / 6;
+                const branchAngle2 = angle - Math.PI / 6;
+                const branchSize = size * 0.3;
+
+                ctx.beginPath();
+                ctx.moveTo(midX, midY);
+                ctx.lineTo(midX + branchSize * Math.cos(branchAngle1), midY + branchSize * Math.sin(branchAngle1));
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(midX, midY);
+                ctx.lineTo(midX + branchSize * Math.cos(branchAngle2), midY + branchSize * Math.sin(branchAngle2));
+                ctx.stroke();
+            }
+
+            // Center dot
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        // Update score display
+        function updateScore() {
+            scoreElement.textContent = score;
+
+            if (score > highScore) {
+                highScore = score;
+                highScoreElement.textContent = highScore;
+            }
+        }
+
+        // Handle game over state
+        function endGame() {
+            isGameOver = true;
+            clearInterval(gameLoop);
+
+            const touchControls = document.getElementById('touchControls');
+            if (touchControls.classList.contains('visible')) {
+                gameOverElement.innerHTML = 'GAME OVER<br><span style="font-size: 16px;">TAP ANY ARROW TO RESTART</span>';
+            } else {
+                gameOverElement.innerHTML = 'GAME OVER<br><span style="font-size: 16px;">PRESS SPACE TO RESTART</span>';
+            }
+            gameOverElement.style.display = 'block';
+        }
+
+        // Restart from game over (for touch controls)
+        function restartFromTouch() {
+            if (isGameOver) {
+                init();
+            }
+        }
+
+        // ===== MODE SELECTION =====
+
+        // Function to handle device selection
+        function selectMode(mode) {
+            selectedDevice = mode;
+
+            const modeSelection = document.getElementById('modeSelection');
+            const wallSelection = document.getElementById('wallSelection');
+
+            // Hide mode selection screen
+            modeSelection.style.display = 'none';
+
+            // Show wall selection screen
+            wallSelection.style.display = 'flex';
+        }
+
+        // Function to handle wall selection
+        function selectWalls(walls) {
+            wallsEnabled = (walls === 'on');
+
+            const wallSelection = document.getElementById('wallSelection');
+            const gameContainer = document.getElementById('gameContainer');
+            const touchControls = document.getElementById('touchControls');
+            const instructions = document.getElementById('instructions');
+
+            // Hide wall selection screen
+            wallSelection.style.display = 'none';
+
+            // Show game container
+            gameContainer.classList.add('visible');
+
+            if (selectedDevice === 'smartphone') {
+                // Show touch controls for smartphone mode
+                touchControls.classList.add('visible');
+                instructions.textContent = 'TAP ARROWS TO MOVE';
+            } else {
+                // Computer mode - keep arrow keys
+                instructions.textContent = 'USE ARROW KEYS TO MOVE';
+            }
+
+            // Start the game
+            gameStarted = true;
+            init();
+        }
+
+        // ===== TOUCH CONTROLS =====
+
+        // Touch button event handlers
+        function handleTouchDirection(dir) {
+            if (!gameStarted) return;
+
+            // If game over, restart on any button press
+            if (isGameOver) {
+                restartFromTouch();
+                return;
+            }
+
+            switch (dir) {
+                case 'up':
+                    if (direction.y === 0) {
+                        nextDirection = { x: 0, y: -1 };
+                    }
+                    break;
+                case 'down':
+                    if (direction.y === 0) {
+                        nextDirection = { x: 0, y: 1 };
+                    }
+                    break;
+                case 'left':
+                    if (direction.x === 0) {
+                        nextDirection = { x: -1, y: 0 };
+                    }
+                    break;
+                case 'right':
+                    if (direction.x === 0) {
+                        nextDirection = { x: 1, y: 0 };
+                    }
+                    break;
+            }
+        }
+
+        // Add event listeners to touch buttons
+        const setupTouchButton = (id, dir) => {
+            const btn = document.getElementById(id);
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                handleTouchDirection(dir);
+            });
+        };
+
+        setupTouchButton('btnUp', 'up');
+        setupTouchButton('btnDown', 'down');
+        setupTouchButton('btnLeft', 'left');
+        setupTouchButton('btnRight', 'right');
+
+        // ===== MODE SELECTION BUTTON LISTENERS =====
+        function setupModeButtons() {
+            document.getElementById('btnComputer').addEventListener('click', () => selectMode('computer'));
+            document.getElementById('btnSmartphone').addEventListener('click', () => selectMode('smartphone'));
+        }
+
+        // Initialize buttons
+        setupModeButtons();
+
+        // ===== WALL SELECTION BUTTON LISTENERS =====
+        function setupWallButtons() {
+            document.getElementById('btnWallsOn').addEventListener('click', () => selectWalls('on'));
+            document.getElementById('btnWallsOff').addEventListener('click', () => selectWalls('off'));
+        }
+
+        setupWallButtons();
+
+        // ===== KEYBOARD INPUT HANDLING =====
+        // Handle keyboard input
+        document.addEventListener('keydown', (e) => {
+            // Prevent page scrolling with arrow keys
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+
+            // Restart game with spacebar
+            if (e.key === ' ' && isGameOver) {
+                init();
+                return;
+            }
+
+            // Direction controls - prevent 180-degree turns
+            switch (e.key) {
+                case 'ArrowUp':
+                    if (direction.y === 0) {
+                        nextDirection = { x: 0, y: -1 };
+                    }
+                    break;
+                case 'ArrowDown':
+                    if (direction.y === 0) {
+                        nextDirection = { x: 0, y: 1 };
+                    }
+                    break;
+                case 'ArrowLeft':
+                    if (direction.x === 0) {
+                        nextDirection = { x: -1, y: 0 };
+                    }
+                    break;
+                case 'ArrowRight':
+                    if (direction.x === 0) {
+                        nextDirection = { x: 1, y: 0 };
+                    }
+                    break;
+            }
+        });
+
+        /* ===== START GAME ===== */
+        // Game will start when mode is selected (no auto-start)
+    </script>
+</body>
+</html>
